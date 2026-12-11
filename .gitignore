@@ -10,3 +10,4 @@ gradle.properties
 classes/
 gradle/.DS_STORE
 local.properties
+target
