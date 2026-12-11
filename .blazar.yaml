@@ -1,6 +1,3 @@
-buildpack:
-  name: Blazar-Buildpack-Java-oss-fork
-
 env:
   SET_VERSION_OVERRIDE: 2.0-$GIT_BRANCH-SNAPSHOT
   SKIP_VERSION_OVERRIDE_ON_BRANCH: hubspot
