@@ -23,7 +23,7 @@ import com.google.common.collect.Lists;
 import javax.annotation.Nonnull;
 import javax.annotation.concurrent.Immutable;
 import java.util.List;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -246,7 +246,6 @@ public final class WaitStrategies {
 
     @Immutable
     private static final class RandomWaitStrategy implements WaitStrategy {
-        private static final Random RANDOM = new Random();
         private final long minimum;
         private final long maximum;
 
@@ -260,8 +259,7 @@ public final class WaitStrategies {
 
         @Override
         public long computeSleepTime(Attempt failedAttempt) {
-            long t = Math.abs(RANDOM.nextLong()) % (maximum - minimum);
-            return t + minimum;
+            return ThreadLocalRandom.current().nextLong(minimum, maximum);
         }
     }
 
@@ -335,8 +333,12 @@ public final class WaitStrategies {
         }
 
         private long fib(long n) {
-            if (n == 0L) return 0L;
-            if (n == 1L) return 1L;
+            if (n == 0L) {
+                return 0L;
+            }
+            if (n == 1L) {
+                return 1L;
+            }
 
             long prevPrev = 0L;
             long prev = 1L;
