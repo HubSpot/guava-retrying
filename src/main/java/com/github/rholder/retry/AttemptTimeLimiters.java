@@ -17,10 +17,13 @@
 package com.github.rholder.retry;
 
 import com.google.common.base.Preconditions;
+import com.google.common.util.concurrent.ExecutionError;
 import com.google.common.util.concurrent.SimpleTimeLimiter;
 import com.google.common.util.concurrent.TimeLimiter;
+import com.google.common.util.concurrent.UncheckedExecutionException;
 import com.google.common.util.concurrent.UncheckedTimeoutException;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -125,6 +128,17 @@ public class AttemptTimeLimiters {
         return timeLimiter.callWithTimeout(callable, duration, timeUnit);
       } catch (TimeoutException e) {
         throw new UncheckedTimeoutException(e);
+      } catch (ExecutionException | UncheckedExecutionException | ExecutionError e) {
+        // Guava's TimeLimiter wraps whatever the callable threw. Unwrap one level so the
+        // Retryer sees the callable's own exception, as it did before the Guava upgrade.
+        Throwable cause = e.getCause();
+        if (cause instanceof Exception) {
+          throw (Exception) cause;
+        }
+        if (cause instanceof Error) {
+          throw (Error) cause;
+        }
+        throw e;
       }
     }
   }

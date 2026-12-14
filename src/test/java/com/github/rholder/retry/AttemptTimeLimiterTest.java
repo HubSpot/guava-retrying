@@ -16,6 +16,7 @@
 
 package com.github.rholder.retry;
 
+import com.google.common.util.concurrent.UncheckedExecutionException;
 import com.google.common.util.concurrent.UncheckedTimeoutException;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -47,6 +48,62 @@ public class AttemptTimeLimiterTest {
     } catch (ExecutionException e) {
       // expected
       Assert.assertEquals(UncheckedTimeoutException.class, e.getCause().getClass());
+    }
+  }
+
+  @Test
+  public void itRethrowsTheCallablesRuntimeExceptionUnwrapped() throws RetryException {
+    IllegalStateException thrown = new IllegalStateException("boom");
+    assertCauseIs(
+      () -> {
+        throw thrown;
+      },
+      thrown
+    );
+  }
+
+  @Test
+  public void itRethrowsTheCallablesCheckedExceptionUnwrapped() throws RetryException {
+    java.io.IOException thrown = new java.io.IOException("boom");
+    assertCauseIs(
+      () -> {
+        throw thrown;
+      },
+      thrown
+    );
+  }
+
+  @Test
+  public void itRethrowsTheCallablesErrorUnwrapped() throws RetryException {
+    AssertionError thrown = new AssertionError("boom");
+    assertCauseIs(
+      () -> {
+        throw thrown;
+      },
+      thrown
+    );
+  }
+
+  @Test
+  public void itOnlyUnwrapsOneLevel() throws RetryException {
+    UncheckedExecutionException thrown = new UncheckedExecutionException(
+      new IllegalStateException("inner")
+    );
+    assertCauseIs(
+      () -> {
+        throw thrown;
+      },
+      thrown
+    );
+  }
+
+  private void assertCauseIs(Callable<Void> callable, Throwable expected)
+    throws RetryException {
+    try {
+      r.call(callable);
+      Assert.fail("Expected the attempt to fail");
+    } catch (ExecutionException e) {
+      Assert.assertSame(expected, e.getCause());
     }
   }
 
